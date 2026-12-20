@@ -191,8 +191,17 @@ async function renderCommits() {
   countUp($('#c-streak'), streak);
 }
 
+// Name glitches on its own now and then (same effect as hover): a short burst every 3-9s.
+function glitchNow() {
+  const h = $('#name');
+  h.classList.add('glitch');
+  setTimeout(() => h.classList.remove('glitch'), 250 + Math.random() * 350);
+  setTimeout(glitchNow, 3000 + Math.random() * 6000);
+}
+
 // ---- boot ----
 typer($('#typed'), LINES);
+if (!reduced) setTimeout(glitchNow, 1500);
 renderCalendar().catch(() => {
   $('#cal-readout').innerHTML = '<span class="err">couldn\'t load the activity calendar right now.</span>';
 });
