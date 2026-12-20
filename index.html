@@ -4,15 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Sayaf Rahaman Mondal · Black Parrot</title>
-<meta name="description" content="Open source projects by Sayaf Rahaman Mondal (Black-Parrot-Official).">
+<meta name="description" content="Sayaf Rahaman Mondal: Senior Data Analyst at azmth in Kolkata. Data analytics, AI automation and open source projects.">
 <meta name="theme-color" content="#07090a">
 <link rel="icon" href="https://avatars.githubusercontent.com/u/66574416?s=64">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=6">
-<script src="fx.js?v=6" defer></script>
-<script src="app.js?v=6" defer></script>
+<link rel="stylesheet" href="style.css?v=8">
+<script src="fx.js?v=8" defer></script>
+<script src="app.js?v=8" defer></script>
 </head>
 <body>
 <canvas id="bg" aria-hidden="true"></canvas>
@@ -20,12 +20,13 @@
 <header class="nav">
   <a class="logo" href="#top">BP<span>//</span></a>
   <nav>
+    <a href="#about">about</a>
+    <a href="#experience">experience</a>
     <a href="#projects">projects</a>
-    <a href="#stack">stack</a>
     <a href="#calendar">activity</a>
-    <a href="#activity">commits</a>
     <a href="arcade.html">arcade</a>
-    <a id="gh-link" href="https://github.com/Black-Parrot-Official" target="_blank" rel="noopener">github ↗</a>
+    <a class="ext" href="https://github.com/Black-Parrot-Official" target="_blank" rel="noopener">github ↗</a>
+    <a class="ext" href="https://www.linkedin.com/in/sayaf-rahaman/" target="_blank" rel="noopener">linkedin ↗</a>
   </nav>
 </header>
 
@@ -43,20 +44,79 @@
     </dl>
   </section>
 
+  <section id="about">
+    <h2><span>01</span> About</h2>
+    <div class="about">
+      <div class="about-text">
+        <p class="lead">Senior Data Analyst at <a href="https://azmth.in" target="_blank" rel="noopener">azmth</a>, working with big data across AI and marketing.</p>
+        <p>I turn complex datasets into strategy you can act on: defining KPIs, building data models, automating reporting, and keeping data governance tight. At azmth I'm helping build an ethical, data-sovereign AI ecosystem, where AI makes people more capable and their data stays under their control.</p>
+        <p>I care about using analytics for both business growth and social impact. On the side, I ship open source tools. They're further down this page.</p>
+      </div>
+      <dl class="facts">
+        <div><dt>based in</dt><dd>Kolkata, West Bengal, India</dd></div>
+        <div><dt>focus</dt><dd>Data analytics · AI automation · GTM &amp; lead generation</dd></div>
+        <div><dt>tools</dt><dd>Python · SQL · Power BI · Microsoft Copilot · n8n · Apollo.io · Google Apps Script</dd></div>
+        <div><dt>speaks</dt><dd>English · Hindi · Bengali</dd></div>
+        <div><dt>volunteers for</dt><dd>Science &amp; technology · Environmental sustainability</dd></div>
+        <div><dt>find me</dt><dd><a href="https://www.linkedin.com/in/sayaf-rahaman/" target="_blank" rel="noopener">LinkedIn ↗</a> · <a href="https://github.com/Black-Parrot-Official" target="_blank" rel="noopener">GitHub ↗</a></dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section id="experience">
+    <h2><span>02</span> Experience</h2>
+    <ol class="timeline">
+      <li class="now">
+        <time>Mar 2026 – now</time>
+        <div>
+          <h3>Senior Data Analyst <span>· azmth</span></h3>
+          <p class="meta">Full-time · Remote, India</p>
+          <ul>
+            <li>Leads measurement strategy and KPIs; analyses user behaviour, conversion funnels and campaign performance.</li>
+            <li>Uses AI/ML models to segment audiences and optimise marketing mix and ad ROI.</li>
+            <li>Builds data models and automates reporting with SQL, Python and Google Apps Script.</li>
+            <li>Designs A/B tests and cohort analyses, and presents the findings to the executive team.</li>
+            <li>Keeps data consistent and reliable across the company's CMS, CRM and B2B/B2C platforms.</li>
+          </ul>
+        </div>
+      </li>
+      <li class="now">
+        <time>Nov 2025 – now</time>
+        <div>
+          <h3>Marketing Specialist <span>· Hayat Pharmacy</span></h3>
+          <p class="meta">Freelance · Hybrid, Tarakeswar</p>
+          <ul><li>Advertising and statistical data analysis.</li></ul>
+        </div>
+      </li>
+      <li>
+        <time>2023 – 2025</time>
+        <div>
+          <h3>MBA, Business Analytics <span>· Future Institute of Engineering and Management</span></h3>
+        </div>
+      </li>
+      <li>
+        <time>2019 – 2022</time>
+        <div>
+          <h3>BBA, Business Administration &amp; Management <span>· Techno India, Hooghly</span></h3>
+        </div>
+      </li>
+    </ol>
+  </section>
+
   <section id="projects">
-    <h2><span>01</span> Projects</h2>
+    <h2><span>03</span> Projects</h2>
     <div id="filters" role="group" aria-label="Filter by language"></div>
     <div id="grid" class="grid"><p class="muted">fetching repos…</p></div>
   </section>
 
   <section id="stack">
-    <h2><span>02</span> Stack</h2>
+    <h2><span>04</span> Stack</h2>
     <div id="langbar" class="langbar"></div>
     <ul id="langlist" class="langlist"></ul>
   </section>
 
   <section id="calendar">
-    <h2><span>03</span> Activity</h2>
+    <h2><span>05</span> Activity</h2>
     <dl class="mini cal-stats">
       <div><dt>contributions · last year</dt><dd id="y-total">0</dd></div>
       <div><dt>active days</dt><dd id="y-days">0</dd></div>
@@ -71,7 +131,7 @@
   </section>
 
   <section id="activity">
-    <h2><span>04</span> Commit log</h2>
+    <h2><span>06</span> Commit log</h2>
     <div class="pulse">
       <dl class="mini">
         <div><dt>commits · 30 days</dt><dd id="c-total">0</dd></div>
@@ -87,7 +147,7 @@
   </section>
 
   <section id="arcade">
-    <h2><span>05</span> Arcade</h2>
+    <h2><span>07</span> Arcade</h2>
     <a class="play" href="arcade.html">
       <span><b>commit catcher</b> · <b>byte snake</b> · <b>deploy dash</b></span>
       <span class="muted">three tiny games, built into the site. high scores saved in your browser.</span>

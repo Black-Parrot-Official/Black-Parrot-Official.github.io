@@ -1,7 +1,7 @@
 // ---- config: edit these ----
 const USER = 'Black-Parrot-Official';
 const FEATURED = ['rtm-windows', 'Telegram-Form-Submission-Script', 'cloudflare-website-proxy']; // pinned first, in this order
-const LINES = ['shipping open source tools', 'rust · javascript · cloudflare workers', 'vibe coder, professionally'];
+const LINES = ['sr. data analyst @ azmth', 'data · ai automation · n8n · power bi', 'shipping open source tools'];
 // ----------------------------
 
 const $ = s => document.querySelector(s);
