@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sayaf Rahaman Mondal · Black Parrot</title>
+<meta name="description" content="Open source projects by Sayaf Rahaman Mondal (Black-Parrot-Official).">
+<meta name="theme-color" content="#07090a">
+<link rel="icon" href="https://avatars.githubusercontent.com/u/66574416?s=64">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+<canvas id="bg" aria-hidden="true"></canvas>
+
+<header class="nav">
+  <a class="logo" href="#top">BP<span>//</span></a>
+  <nav>
+    <a href="#projects">projects</a>
+    <a href="#stack">stack</a>
+    <a href="#activity">activity</a>
+    <a id="gh-link" href="https://github.com/Black-Parrot-Official" target="_blank" rel="noopener">github ↗</a>
+  </nav>
+</header>
+
+<main id="top">
+  <section class="hero">
+    <img id="avatar" src="https://avatars.githubusercontent.com/u/66574416?s=240" alt="Avatar" width="112" height="112">
+    <p class="tag"><span class="dot"></span> <span id="handle">@Black-Parrot-Official</span> · <span id="bio">online</span></p>
+    <h1 id="name" data-text="Sayaf Rahaman Mondal">Sayaf Rahaman Mondal</h1>
+    <p class="term"><span class="prompt">~$</span> <span id="typed"></span><span class="caret" aria-hidden="true">▌</span></p>
+    <dl class="stats">
+      <div><dt>public repos</dt><dd id="s-repos">–</dd></div>
+      <div><dt>stars earned</dt><dd id="s-stars">–</dd></div>
+      <div><dt>followers</dt><dd id="s-followers">–</dd></div>
+      <div><dt>years on github</dt><dd id="s-years">–</dd></div>
+    </dl>
+  </section>
+
+  <section id="projects">
+    <h2><span>01</span> Projects</h2>
+    <div class="controls">
+      <div id="filters" role="group" aria-label="Filter by language"></div>
+      <label class="toggle"><input type="checkbox" id="show-forks"> <span>show forks</span></label>
+    </div>
+    <div id="grid" class="grid"><p class="muted">fetching repos…</p></div>
+  </section>
+
+  <section id="stack">
+    <h2><span>02</span> Stack</h2>
+    <div id="langbar" class="langbar"></div>
+    <ul id="langlist" class="langlist"></ul>
+  </section>
+
+  <section id="activity">
+    <h2><span>03</span> Recent activity</h2>
+    <ol id="feed" class="feed"><li class="muted">fetching events…</li></ol>
+  </section>
+</main>
+
+<footer>
+  <span>live data from the GitHub API · <a id="blog" href="https://parroto.eu.org" target="_blank" rel="noopener">parroto.eu.org</a></span>
+  <span class="muted" title="try it">↑↑↓↓←→←→BA</span>
+</footer>
+</body>
+</html>
