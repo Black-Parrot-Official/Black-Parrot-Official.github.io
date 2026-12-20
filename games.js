@@ -65,11 +65,18 @@
   };
 
   // Byte snake: eat commits, don't hit walls or yourself. Gets faster as you grow.
-  const C = 20, COLS = W / C, ROWS = H / C;
+  // Cell size is picked per round: 20 (32x20 grid), or 40 (16x10) on small screens so cells stay tappable-big.
+  // Only cell sizes that divide both 640 and 400 keep the grid flush, hence no in-between step.
+  let C, COLS, ROWS;
   const snake = {
     title: 'byte snake',
     help: 'arrows / WASD or swipe · eat commits, avoid walls and your own tail',
-    reset() { this.body = [[8, 10], [7, 10], [6, 10]]; this.dir = [1, 0]; this.next = [1, 0]; this.acc = 0; this.score = 0; this.dead = false; this.food = this.place(); },
+    reset() {
+      C = scale() >= 1.4 ? 40 : 20; COLS = W / C; ROWS = H / C;
+      const x = Math.floor(COLS / 4), y = Math.floor(ROWS / 2);
+      this.body = [[x, y], [x - 1, y], [x - 2, y]];
+      this.dir = [1, 0]; this.next = [1, 0]; this.acc = 0; this.score = 0; this.dead = false; this.food = this.place();
+    },
     place() { let p; do p = [rand(COLS), rand(ROWS)]; while (this.body.some(b => b[0] === p[0] && b[1] === p[1])); return p; },
     turn(dir) { if (dir[0] !== -this.dir[0] || dir[1] !== -this.dir[1]) this.next = dir; },
     step(dt) {
@@ -88,13 +95,14 @@
     },
     draw(t) {
       ctx.fillStyle = MUTED; ctx.globalAlpha = 0.18;
-      for (let x = 0; x < COLS; x++) for (let y = 0; y < ROWS; y++) ctx.fillRect(x * C + C / 2 - 1, y * C + C / 2 - 1, 2, 2);
+      const dot = C / 10, food = C / 4, gap = C / 10; // all proportional to the cell
+      for (let x = 0; x < COLS; x++) for (let y = 0; y < ROWS; y++) ctx.fillRect(x * C + C / 2 - dot / 2, y * C + C / 2 - dot / 2, dot, dot);
       ctx.globalAlpha = 0.5 + Math.sin(t / 150) * 0.5;
       ctx.fillStyle = ACC;
-      ctx.fillRect(this.food[0] * C + 5, this.food[1] * C + 5, C - 10, C - 10);
+      ctx.fillRect(this.food[0] * C + food, this.food[1] * C + food, C - 2 * food, C - 2 * food);
       this.body.forEach(([x, y], i) => {
         ctx.globalAlpha = Math.max(0.25, 1 - i / (this.body.length + 4));
-        ctx.fillRect(x * C + 2, y * C + 2, C - 4, C - 4);
+        ctx.fillRect(x * C + gap, y * C + gap, C - 2 * gap, C - 2 * gap);
       });
       ctx.globalAlpha = 1;
       hud(this.score, 'len ' + this.body.length);
