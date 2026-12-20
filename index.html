@@ -12,6 +12,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 <script src="app.js" defer></script>
+<script src="games.js" defer></script>
 </head>
 <body>
 <canvas id="bg" aria-hidden="true"></canvas>
@@ -21,7 +22,8 @@
   <nav>
     <a href="#projects">projects</a>
     <a href="#stack">stack</a>
-    <a href="#activity">activity</a>
+    <a href="#activity">commits</a>
+    <a href="#arcade">arcade</a>
     <a id="gh-link" href="https://github.com/Black-Parrot-Official" target="_blank" rel="noopener">github ↗</a>
   </nav>
 </header>
@@ -33,7 +35,7 @@
     <h1 id="name" data-text="Sayaf Rahaman Mondal">Sayaf Rahaman Mondal</h1>
     <p class="term"><span class="prompt">~$</span> <span id="typed"></span><span class="caret" aria-hidden="true">▌</span></p>
     <dl class="stats">
-      <div><dt>public repos</dt><dd id="s-repos">–</dd></div>
+      <div><dt>open source projects</dt><dd id="s-repos">–</dd></div>
       <div><dt>stars earned</dt><dd id="s-stars">–</dd></div>
       <div><dt>followers</dt><dd id="s-followers">–</dd></div>
       <div><dt>years on github</dt><dd id="s-years">–</dd></div>
@@ -42,10 +44,7 @@
 
   <section id="projects">
     <h2><span>01</span> Projects</h2>
-    <div class="controls">
-      <div id="filters" role="group" aria-label="Filter by language"></div>
-      <label class="toggle"><input type="checkbox" id="show-forks"> <span>show forks</span></label>
-    </div>
+    <div id="filters" role="group" aria-label="Filter by language"></div>
     <div id="grid" class="grid"><p class="muted">fetching repos…</p></div>
   </section>
 
@@ -56,8 +55,31 @@
   </section>
 
   <section id="activity">
-    <h2><span>03</span> Recent activity</h2>
-    <ol id="feed" class="feed"><li class="muted">fetching events…</li></ol>
+    <h2><span>03</span> Commit log</h2>
+    <div class="pulse">
+      <dl class="mini">
+        <div><dt>commits · 30 days</dt><dd id="c-total">0</dd></div>
+        <div><dt>active days</dt><dd id="c-days">0</dd></div>
+        <div><dt>current streak</dt><dd id="c-streak">0</dd></div>
+      </dl>
+      <div id="bars" class="bars" role="img" aria-label="Commits per day over the last 30 days"></div>
+    </div>
+    <div class="term-box">
+      <div class="term-head"><span>~/Black-Parrot-Official</span><span>$ git log --oneline</span></div>
+      <ol id="log" class="log"><li class="muted">fetching commits…</li></ol>
+    </div>
+  </section>
+
+  <section id="arcade">
+    <h2><span>04</span> Arcade</h2>
+    <div class="tabs" role="tablist" aria-label="Games">
+      <button role="tab" data-game="catcher" aria-selected="true">commit catcher</button>
+      <button role="tab" data-game="snake" aria-selected="false">byte snake</button>
+    </div>
+    <div class="screen" id="screen" tabindex="0" aria-label="Game screen. Press Space or tap to start.">
+      <canvas id="game" width="640" height="400"></canvas>
+      <div class="overlay" id="overlay"><b id="ov-title">commit catcher</b><span id="ov-text"></span><span class="muted">space / tap to start</span></div>
+    </div>
   </section>
 </main>
 

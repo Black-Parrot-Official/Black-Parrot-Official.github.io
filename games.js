@@ -1,0 +1,192 @@
+// ---- arcade: two tiny canvas games sharing one screen and loop ----
+(() => {
+  const cv = document.getElementById('game'), ctx = cv.getContext('2d');
+  const screen = document.getElementById('screen'), overlay = document.getElementById('overlay');
+  const W = 640, H = 400;
+  const css = getComputedStyle(document.documentElement);
+  const ACC = css.getPropertyValue('--acc').trim(), MUTED = css.getPropertyValue('--muted').trim(), BAD = '#ff4d6d';
+  const keys = {};
+  const rand = n => Math.floor(Math.random() * n);
+
+  const d = devicePixelRatio || 1;
+  cv.width = W * d; cv.height = H * d;
+  ctx.scale(d, d);
+
+  // Commit catcher: move the branch, catch commits (+1), dodge bugs (-1 life). Speed ramps up.
+  const catcher = {
+    title: 'commit catcher',
+    help: '← → / A D or drag to move · catch commits, dodge bugs',
+    reset() { this.x = W / 2; this.items = []; this.t = 0; this.spawn = 0; this.score = 0; this.lives = 3; this.dead = false; this.flash = 0; },
+    step(dt) {
+      this.t += dt;
+      this.flash = Math.max(0, this.flash - dt);
+      if ((this.spawn -= dt) <= 0) {
+        this.spawn = Math.max(0.28, 0.85 - this.t * 0.012);
+        this.items.push({ x: 40 + Math.random() * (W - 80), y: -16, bug: Math.random() < Math.min(0.2 + this.t * 0.004, 0.4), sha: Math.random().toString(16).slice(2, 9) });
+      }
+      if (keys.left) this.x -= 460 * dt;
+      if (keys.right) this.x += 460 * dt;
+      this.x = Math.max(50, Math.min(W - 50, this.x));
+      const speed = 130 + this.t * 5;
+      this.items = this.items.filter(it => {
+        it.y += speed * dt * (it.bug ? 1.2 : 1);
+        if (it.y > H - 52 && it.y < H - 16 &&Math.abs(it.x - this.x) < 80) { // chip half-width + branch half-width
+          if (it.bug) { this.lives--; this.flash = 0.25; } else this.score++;
+          return false;
+        }
+        return it.y < H + 20;
+      });
+      if (this.lives <= 0) this.dead = true;
+    },
+    draw() {
+      if (this.flash) { ctx.fillStyle = BAD; ctx.globalAlpha = this.flash * 1.2; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
+      ctx.font = '600 12px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      for (const it of this.items) {
+        ctx.strokeStyle = ctx.fillStyle = it.bug ? BAD : ACC;
+        ctx.strokeRect(it.x - 34, it.y - 11, 68, 22);
+        ctx.fillText(it.bug ? '✕ bug' : it.sha, it.x, it.y);
+      }
+      ctx.fillStyle = ACC;
+      ctx.fillRect(this.x - 46, H - 30, 92, 8);
+      ctx.fillStyle = MUTED;
+      ctx.fillText('main', this.x, H - 12);
+      hud(this.score, '♥'.repeat(this.lives));
+    },
+    pointer(x) { this.x = x; },
+  };
+
+  // Byte snake: eat commits, don't hit walls or yourself. Gets faster as you grow.
+  const C = 20, COLS = W / C, ROWS = H / C;
+  const snake = {
+    title: 'byte snake',
+    help: 'arrows / WASD or swipe · eat commits, avoid walls and your own tail',
+    reset() { this.body = [[8, 10], [7, 10], [6, 10]]; this.dir = [1, 0]; this.next = [1, 0]; this.acc = 0; this.score = 0; this.dead = false; this.food = this.place(); },
+    place() { let p; do p = [rand(COLS), rand(ROWS)]; while (this.body.some(b => b[0] === p[0] && b[1] === p[1])); return p; },
+    turn(dir) { if (dir[0] !== -this.dir[0] || dir[1] !== -this.dir[1]) this.next = dir; },
+    step(dt) {
+      this.acc += dt;
+      const tick = Math.max(0.055, 0.12 - this.score * 0.003);
+      while (this.acc >= tick && !this.dead) {
+        this.acc -= tick;
+        this.dir = this.next;
+        const h = [this.body[0][0] + this.dir[0], this.body[0][1] + this.dir[1]];
+        const eat = h[0] === this.food[0] && h[1] === this.food[1];
+        const hitSelf = this.body.slice(0, eat ? undefined : -1).some(b => b[0] === h[0] && b[1] === h[1]); // tail moves away unless we grow
+        if (h[0] < 0 || h[1] < 0 || h[0] >= COLS || h[1] >= ROWS || hitSelf) { this.dead = true; break; }
+        this.body.unshift(h);
+        if (eat) { this.score++; this.food = this.place(); } else this.body.pop();
+      }
+    },
+    draw(t) {
+      ctx.fillStyle = MUTED; ctx.globalAlpha = 0.18;
+      for (let x = 0; x < COLS; x++) for (let y = 0; y < ROWS; y++) ctx.fillRect(x * C + C / 2 - 1, y * C + C / 2 - 1, 2, 2);
+      ctx.globalAlpha = 0.5 + Math.sin(t / 150) * 0.5;
+      ctx.fillStyle = ACC;
+      ctx.fillRect(this.food[0] * C + 5, this.food[1] * C + 5, C - 10, C - 10);
+      this.body.forEach(([x, y], i) => {
+        ctx.globalAlpha = Math.max(0.25, 1 - i / (this.body.length + 4));
+        ctx.fillRect(x * C + 2, y * C + 2, C - 4, C - 4);
+      });
+      ctx.globalAlpha = 1;
+      hud(this.score, 'len ' + this.body.length);
+    },
+  };
+
+  const games = { catcher, snake };
+  let game = catcher, running = false, last = 0;
+  const bestKey = () => 'best:' + game.title;
+  const best = () => { try { return +localStorage.getItem(bestKey()) || 0; } catch { return 0; } };
+
+  function hud(score, right) {
+    ctx.font = '600 14px "JetBrains Mono", monospace';
+    ctx.textBaseline = 'top';
+    ctx.textAlign = 'left'; ctx.fillStyle = ACC; ctx.fillText(`score ${score}`, 14, 12);
+    ctx.textAlign = 'right'; ctx.fillStyle = MUTED; ctx.fillText(`${right}   best ${Math.max(best(), score)}`, W - 14, 12);
+  }
+
+  function show(title, text) {
+    document.getElementById('ov-title').textContent = title;
+    document.getElementById('ov-text').textContent = text;
+    overlay.hidden = false;
+  }
+
+  function frame(t) {
+    ctx.clearRect(0, 0, W, H);
+    game.draw(t);
+  }
+
+  function loop(t) {
+    if (!running) return;
+    game.step(Math.min((t - last) / 1000, 0.05)); // clamp so a background tab doesn't teleport everything
+    last = t;
+    frame(t);
+    if (game.dead) return end();
+    requestAnimationFrame(loop);
+  }
+
+  function start() {
+    game.reset();
+    running = true;
+    overlay.hidden = true;
+    last = performance.now();
+    requestAnimationFrame(loop);
+  }
+
+  function end() {
+    running = false;
+    const record = game.score > best();
+    if (record) try { localStorage.setItem(bestKey(), game.score); } catch {}
+    show(record ? 'new high score!' : 'game over', `score ${game.score} · best ${best()}`);
+  }
+
+  function pick(name) {
+    running = false;
+    game = games[name];
+    document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.game === name));
+    game.reset();
+    frame(0);
+    show(game.title, game.help);
+  }
+
+  document.querySelector('.tabs').onclick = e => { const b = e.target.closest('button'); if (b) pick(b.dataset.game); };
+
+  const DIRS = { ArrowUp: [0, -1], w: [0, -1], ArrowDown: [0, 1], s: [0, 1], ArrowLeft: [-1, 0], a: [-1, 0], ArrowRight: [1, 0], d: [1, 0] };
+  screen.addEventListener('keydown', e => {
+    const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+    if (k === ' ' || k === 'Enter') { e.preventDefault(); if (!running) start(); return; }
+    if (!DIRS[k]) return;
+    if (running) e.preventDefault(); // stop arrows scrolling the page mid-game
+    if (game === snake) snake.turn(DIRS[k]);
+    if (DIRS[k][0] < 0) keys.left = true;
+    if (DIRS[k][0] > 0) keys.right = true;
+  });
+  addEventListener('keyup', e => {
+    const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+    if (DIRS[k]?.[0] < 0) keys.left = false;
+    if (DIRS[k]?.[0] > 0) keys.right = false;
+  });
+  screen.addEventListener('blur', () => { keys.left = keys.right = false; });
+
+  // pointer: tap to start, drag to steer (catcher), swipe to turn (snake)
+  const toX = e => ((e.clientX - cv.getBoundingClientRect().left) / cv.clientWidth) * W;
+  let swipe = null;
+  screen.addEventListener('pointerdown', e => {
+    screen.focus();
+    if (!running) return start();
+    swipe = [e.clientX, e.clientY];
+    if (game === catcher) catcher.pointer(toX(e));
+  });
+  screen.addEventListener('pointermove', e => {
+    if (running && game === catcher && (e.buttons || e.pointerType === 'mouse')) catcher.pointer(toX(e));
+  });
+  screen.addEventListener('pointerup', e => {
+    if (!swipe || game !== snake) return;
+    const dx = e.clientX - swipe[0], dy = e.clientY - swipe[1];
+    if (Math.max(Math.abs(dx), Math.abs(dy)) > 20) snake.turn(Math.abs(dx) > Math.abs(dy) ? [Math.sign(dx), 0] : [0, Math.sign(dy)]);
+    swipe = null;
+  });
+
+  document.fonts?.ready.then(() => pick('catcher'));
+  pick('catcher');
+})();

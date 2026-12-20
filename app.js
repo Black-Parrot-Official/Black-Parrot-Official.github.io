@@ -18,12 +18,13 @@ function ago(d) {
 }
 
 // Unauthenticated API = 60 req/h per visitor IP; cache an hour so reloads are free.
-async function gh(path) {
+// `pick` trims the response before caching so big lists stay small in storage.
+async function gh(path, pick = d => d) {
   const key = 'gh:' + path;
   try { const c = JSON.parse(localStorage.getItem(key)); if (c && Date.now() - c.t < 36e5) return c.d; } catch {}
   const r = await fetch('https://api.github.com' + path);
   if (!r.ok) throw new Error(r.status === 403 ? 'GitHub rate limit hit, try again in a bit.' : 'GitHub API error ' + r.status);
-  const d = await r.json();
+  const d = pick(await r.json());
   try { localStorage.setItem(key, JSON.stringify({ t: Date.now(), d })); } catch {}
   return d;
 }
@@ -57,7 +58,7 @@ const card = (r, i) => {
   const hot = FEATURED.includes(r.name);
   const live = /^https?:\/\//.test(r.homepage || '') ? `<a href="${esc(r.homepage)}" target="_blank" rel="noopener">live ↗</a>` : '';
   return `<article class="card${hot ? ' featured' : ''}" style="animation-delay:${Math.min(i, 12) * 40}ms">
-  <header><h3><a href="${esc(r.html_url)}" target="_blank" rel="noopener">${esc(r.name)}</a></h3>${hot ? '<span class="badge hot">featured</span>' : ''}${r.fork ? '<span class="badge">fork</span>' : ''}${r.archived ? '<span class="badge">archived</span>' : ''}</header>
+  <header><h3><a href="${esc(r.html_url)}" target="_blank" rel="noopener">${esc(r.name)}</a></h3>${hot ? '<span class="badge hot">featured</span>' : ''}${r.archived ? '<span class="badge">archived</span>' : ''}</header>
   <p>${esc(r.description) || '<span class="muted">no description yet</span>'}</p>
   ${r.topics?.length ? `<ul class="topics">${r.topics.slice(0, 4).map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}
   <footer>
@@ -69,16 +70,13 @@ const card = (r, i) => {
 };
 
 function renderProjects() {
-  const pool = repos.filter(r => $('#show-forks').checked || !r.fork);
-  const langs = [...new Set(pool.map(r => r.language).filter(Boolean))];
-  if (!langs.includes(lang)) lang = 'all';
+  const langs = [...new Set(repos.map(r => r.language).filter(Boolean))];
   $('#filters').innerHTML = ['all', ...langs].map(l => `<button data-lang="${esc(l)}" aria-pressed="${l === lang}">${esc(l)}</button>`).join('');
-  const list = pool.filter(r => lang === 'all' || r.language === lang);
+  const list = repos.filter(r => lang === 'all' || r.language === lang);
   $('#grid').innerHTML = list.map(card).join('') || '<p class="muted">nothing here yet.</p>';
 }
 
 $('#filters').onclick = e => { const b = e.target.closest('button'); if (b) { lang = b.dataset.lang; renderProjects(); } };
-$('#show-forks').onchange = renderProjects;
 
 // cursor spotlight + tilt
 $('#grid').addEventListener('pointermove', e => {
@@ -95,8 +93,7 @@ $('#grid').addEventListener('pointerout', e => {
 
 // ---- stack ----
 function renderStack() {
-  const own = repos.filter(r => !r.fork && r.language);
-  const src = own.length ? own : repos.filter(r => r.language);
+  const src = repos.filter(r => r.language);
   const counts = {};
   src.forEach(r => (counts[r.language] = (counts[r.language] || 0) + 1));
   const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]);
@@ -104,23 +101,46 @@ function renderStack() {
   $('#langlist').innerHTML = sorted.map(([l, n]) => `<li><i style="--c:${color(l)}"></i>${esc(l)}<b>${Math.round((n / src.length) * 100)}%</b></li>`).join('');
 }
 
-// ---- activity ----
-function describe(e) {
-  const repo = `<a href="https://github.com/${esc(e.repo.name)}" target="_blank" rel="noopener">${esc(e.repo.name)}</a>`;
-  const p = e.payload || {};
-  switch (e.type) {
-    case 'PushEvent': return `pushed ${p.size ? `${p.size} commit${p.size > 1 ? 's' : ''} ` : ''}to ${repo}`;
-    case 'CreateEvent': return p.ref_type === 'repository' ? `created ${repo}` : `created ${esc(p.ref_type)} <code>${esc(p.ref)}</code> in ${repo}`;
-    case 'DeleteEvent': return `deleted ${esc(p.ref_type)} <code>${esc(p.ref)}</code> in ${repo}`;
-    case 'WatchEvent': return `starred ${repo}`;
-    case 'ForkEvent': return `forked ${repo}`;
-    case 'IssuesEvent': return `${esc(p.action)} an issue in ${repo}`;
-    case 'IssueCommentEvent': return `commented on an issue in ${repo}`;
-    case 'PullRequestEvent': return `${esc(p.action)} a pull request in ${repo}`;
-    case 'ReleaseEvent': return `released <code>${esc(p.release?.tag_name)}</code> of ${repo}`;
-    case 'PublicEvent': return `open-sourced ${repo}`;
-    default: return `${esc(e.type.replace('Event', '').toLowerCase())} on ${repo}`;
-  }
+// ---- commits ----
+// Resolves (and lights up the section) the first time the commit log scrolls into view.
+const revealed = new Promise(res => {
+  if (reduced || !('IntersectionObserver' in window)) return res();
+  const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { io.disconnect(); res(); } }, { threshold: 0.15 });
+  io.observe($('#activity'));
+}).then(() => $('#activity').classList.add('on'));
+
+async function renderCommits() {
+  // ponytail: last 100 commits from the 5 most recently pushed repos; 30-day stats undercount beyond that
+  const active = [...repos].sort((a, b) => new Date(b.pushed_at) - new Date(a.pushed_at)).slice(0, 5);
+  let err;
+  const lists = await Promise.all(active.map(r =>
+    // no author= filter: commits made from an email not linked to the account wouldn't match it
+    gh(`/repos/${r.full_name}/commits?per_page=100`, d => d.map(c => ({
+      sha: c.sha, msg: c.commit.message.split('\n')[0], date: c.commit.author.date, url: c.html_url, repo: r.name, lang: r.language,
+    }))).catch(e => ((err = e), [])) // empty repos answer 409, so one failure isn't fatal
+  ));
+  const commits = lists.flat().sort((a, b) => new Date(b.date) - new Date(a.date));
+  if (!commits.length && err) throw err;
+
+  const day = d => new Date(d).toLocaleDateString('en-CA'); // YYYY-MM-DD, local time
+  const counts = {};
+  commits.forEach(c => (counts[day(c.date)] = (counts[day(c.date)] || 0) + 1));
+  const days = Array.from({ length: 30 }, (_, i) => day(Date.now() - (29 - i) * 864e5));
+  const vals = days.map(d => counts[d] || 0), max = Math.max(1, ...vals);
+  let streak = 0;
+  for (let i = vals[29] ? 29 : 28; i >= 0 && vals[i]; i--) streak++; // today not counted against you until it's over
+
+  $('#bars').innerHTML = vals.map((n, i) => `<span style="--h:${n / max};--i:${i}" title="${days[i]} · ${n} commit${n === 1 ? '' : 's'}"></span>`).join('');
+  $('#log').innerHTML = commits.slice(0, 15).map((c, i) => `<li style="--i:${i}">
+    <a class="sha" href="${esc(c.url)}" target="_blank" rel="noopener">${c.sha.slice(0, 7)}</a>${i === 0 ? '<span class="head">HEAD →</span>' : ''}
+    <span class="msg">${esc(c.msg)}</span>
+    <span class="repo"><i style="--c:${c.lang ? color(c.lang) : 'var(--muted)'}"></i>${esc(c.repo)}</span>
+    <time datetime="${esc(c.date)}">${ago(c.date)}</time></li>`).join('') || '<li class="muted">no commits yet.</li>';
+
+  await revealed;
+  countUp($('#c-total'), vals.reduce((a, b) => a + b, 0));
+  countUp($('#c-days'), vals.filter(Boolean).length);
+  countUp($('#c-streak'), streak);
 }
 
 // ---- background: dot field that reacts to the cursor ----
@@ -175,22 +195,24 @@ typer($('#typed'), LINES);
     if (user.blog) { const url = /^https?:\/\//.test(user.blog) ? user.blog : 'https://' + user.blog; $('#blog').href = url; $('#blog').textContent = user.blog; }
 
     const rank = r => { const i = FEATURED.indexOf(r.name); return i < 0 ? Infinity : i; };
-    repos = list.filter(r => r.name.toLowerCase() !== `${USER}.github.io`.toLowerCase()).sort((a, b) => rank(a) - rank(b) || b.stargazers_count - a.stargazers_count || new Date(b.pushed_at) - new Date(a.pushed_at));
+    repos = list
+      .filter(r => !r.fork && r.name.toLowerCase() !== `${USER}.github.io`.toLowerCase())
+      .sort((a, b) => rank(a) - rank(b) || b.stargazers_count - a.stargazers_count || new Date(b.pushed_at) - new Date(a.pushed_at));
 
-    countUp($('#s-repos'), user.public_repos);
-    countUp($('#s-stars'), repos.filter(r => !r.fork).reduce((s, r) => s + r.stargazers_count, 0));
+    countUp($('#s-repos'), repos.length);
+    countUp($('#s-stars'), repos.reduce((s, r) => s + r.stargazers_count, 0));
     countUp($('#s-followers'), user.followers);
     countUp($('#s-years'), Math.floor((Date.now() - new Date(user.created_at)) / 31557600000));
     renderProjects();
     renderStack();
   } catch (err) {
     $('#grid').innerHTML = `<p class="err">${esc(err.message)}</p>`;
+    return;
   }
 
   try {
-    const events = await gh(`/users/${USER}/events/public?per_page=30`);
-    $('#feed').innerHTML = events.slice(0, 12).map(e => `<li>${describe(e)}<time datetime="${esc(e.created_at)}">${ago(e.created_at)}</time></li>`).join('') || '<li class="muted">quiet lately.</li>';
+    await renderCommits();
   } catch (err) {
-    $('#feed').innerHTML = `<li class="err">${esc(err.message)}</li>`;
+    $('#log').innerHTML = `<li class="err">${esc(err.message)}</li>`;
   }
 })();
