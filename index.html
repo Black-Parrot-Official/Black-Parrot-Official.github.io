@@ -10,9 +10,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=3">
-<script src="fx.js?v=3" defer></script>
-<script src="app.js?v=3" defer></script>
+<link rel="stylesheet" href="style.css?v=4">
+<script src="fx.js?v=4" defer></script>
+<script src="app.js?v=4" defer></script>
 </head>
 <body>
 <canvas id="bg" aria-hidden="true"></canvas>
@@ -22,6 +22,7 @@
   <nav>
     <a href="#projects">projects</a>
     <a href="#stack">stack</a>
+    <a href="#calendar">activity</a>
     <a href="#activity">commits</a>
     <a href="arcade.html">arcade</a>
     <a id="gh-link" href="https://github.com/Black-Parrot-Official" target="_blank" rel="noopener">github ↗</a>
@@ -54,8 +55,23 @@
     <ul id="langlist" class="langlist"></ul>
   </section>
 
+  <section id="calendar">
+    <h2><span>03</span> Activity</h2>
+    <dl class="mini cal-stats">
+      <div><dt>contributions · last year</dt><dd id="y-total">0</dd></div>
+      <div><dt>active days</dt><dd id="y-days">0</dd></div>
+      <div><dt>longest streak</dt><dd id="y-streak">0</dd></div>
+      <div><dt id="y-best-label">busiest day</dt><dd id="y-best">0</dd></div>
+    </dl>
+    <div class="cal-wrap">
+      <div class="cal-months" id="cal-months"></div>
+      <div class="cal" id="cal" role="img" aria-label="Contribution calendar for the last year"></div>
+    </div>
+    <p class="cal-readout" id="cal-readout"><span class="prompt">&gt;</span> point at a day</p>
+  </section>
+
   <section id="activity">
-    <h2><span>03</span> Commit log</h2>
+    <h2><span>04</span> Commit log</h2>
     <div class="pulse">
       <dl class="mini">
         <div><dt>commits · 30 days</dt><dd id="c-total">0</dd></div>
@@ -71,7 +87,7 @@
   </section>
 
   <section id="arcade">
-    <h2><span>04</span> Arcade</h2>
+    <h2><span>05</span> Arcade</h2>
     <a class="play" href="arcade.html">
       <span><b>commit catcher</b> · <b>byte snake</b> · <b>deploy dash</b></span>
       <span class="muted">three tiny games, built into the site. high scores saved in your browser.</span>

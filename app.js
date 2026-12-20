@@ -19,10 +19,11 @@ function ago(d) {
 
 // Unauthenticated API = 60 req/h per visitor IP; cache an hour so reloads are free.
 // `pick` trims the response before caching so big lists stay small in storage.
+// Paths go to api.github.com; a full https:// URL is fetched as-is (same caching).
 async function gh(path, pick = d => d) {
   const key = 'gh:' + path;
   try { const c = JSON.parse(localStorage.getItem(key)); if (c && Date.now() - c.t < 36e5) return c.d; } catch {}
-  const r = await fetch('https://api.github.com' + path);
+  const r = await fetch(path.startsWith('https://') ? path : 'https://api.github.com' + path);
   if (!r.ok) throw new Error(r.status === 403 ? 'GitHub rate limit hit, try again in a bit.' : 'GitHub API error ' + r.status);
   const d = pick(await r.json());
   try { localStorage.setItem(key, JSON.stringify({ t: Date.now(), d })); } catch {}
@@ -101,13 +102,60 @@ function renderStack() {
   $('#langlist').innerHTML = sorted.map(([l, n]) => `<li><i style="--c:${color(l)}"></i>${esc(l)}<b>${Math.round((n / src.length) * 100)}%</b></li>`).join('');
 }
 
-// ---- commits ----
-// Resolves (and lights up the section) the first time the commit log scrolls into view.
-const revealed = new Promise(res => {
+// Resolves (and adds .on to light the section up) the first time `el` scrolls into view.
+const onView = el => new Promise(res => {
   if (reduced || !('IntersectionObserver' in window)) return res();
   const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { io.disconnect(); res(); } }, { threshold: 0.15 });
-  io.observe($('#activity'));
-}).then(() => $('#activity').classList.add('on'));
+  io.observe(el);
+}).then(() => el.classList.add('on'));
+
+// ---- activity calendar ----
+// GitHub's contribution calendar isn't in its public REST API, so this reads it from a free public mirror.
+// Drawn as a dot matrix: one dot per day, columns are weeks starting Sunday, dot size/colour = activity.
+async function renderCalendar() {
+  const { contributions: days, total } = await gh(`https://github-contributions-api.jogruber.de/v4/${USER}?y=last`);
+  const date = s => new Date(s + 'T00:00'); // API dates are YYYY-MM-DD; read them as local days
+  const fmt = (s, o) => date(s).toLocaleDateString('en', o);
+  const max = Math.max(1, ...days.map(d => d.count));
+  const lead = date(days[0].date).getDay(); // blank cells so the first column starts on Sunday
+  const weeks = Math.ceil((days.length + lead) / 7);
+
+  // own 0-4 levels relative to the busiest day; GitHub's are quartiles, which flatten sparse years
+  $('#cal').innerHTML = '<span class="pad"></span>'.repeat(lead) + days.map((d, i) => {
+    const l = d.count ? Math.ceil((d.count / max) * 4) : 0, n = i + lead;
+    return `<span style="--l:${l};--d:${Math.floor(n / 7) + (n % 7)}" data-date="${esc(d.date)}" data-n="${d.count}"></span>`;
+  }).join('');
+
+  const months = [];
+  for (let c = 0; c < weeks; c++) {
+    const first = days[Math.max(0, c * 7 - lead)].date, m = date(first).getMonth();
+    if (m !== months.at(-1)?.m) months.push({ c, m, label: fmt(first, { month: 'short' }) });
+  }
+  if (months[1]?.c - months[0].c < 3) months.shift(); // partial first month would overlap the next label
+  $('#cal-months').innerHTML = months.map(x => `<span style="grid-column:${x.c + 1} / span 3">${x.label}</span>`).join('');
+  for (const el of [$('#cal'), $('#cal-months')]) el.style.setProperty('--w', weeks);
+  $('.cal-wrap').scrollLeft = 1e6; // narrow screens scroll inside the box; start at the latest weeks
+
+  $('#cal').onpointerover = e => {
+    const c = e.target.closest('[data-date]'); if (!c) return;
+    const n = +c.dataset.n;
+    $('#cal-readout').innerHTML = `<span class="prompt">&gt;</span> ${fmt(c.dataset.date, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })} · <b>${n}</b> contribution${n === 1 ? '' : 's'}`;
+  };
+
+  let longest = 0, run = 0;
+  for (const d of days) { run = d.count ? run + 1 : 0; longest = Math.max(longest, run); }
+  const best = days.reduce((a, b) => (b.count > a.count ? b : a));
+  if (best.count) $('#y-best-label').textContent = `busiest day · ${fmt(best.date, { month: 'short', day: 'numeric' })}`;
+
+  await onView($('#calendar'));
+  countUp($('#y-total'), total.lastYear ?? days.reduce((s, d) => s + d.count, 0));
+  countUp($('#y-days'), days.filter(d => d.count).length);
+  countUp($('#y-streak'), longest);
+  countUp($('#y-best'), best.count);
+}
+
+// ---- commits ----
+const revealed = onView($('#activity'));
 
 async function renderCommits() {
   // ponytail: last 100 commits from the 5 most recently pushed repos; 30-day stats undercount beyond that
@@ -145,6 +193,9 @@ async function renderCommits() {
 
 // ---- boot ----
 typer($('#typed'), LINES);
+renderCalendar().catch(() => {
+  $('#cal-readout').innerHTML = '<span class="err">couldn\'t load the activity calendar right now.</span>';
+});
 
 (async () => {
   try {
