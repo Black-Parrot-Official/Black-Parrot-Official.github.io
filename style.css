@@ -137,7 +137,21 @@ i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; backgr
 #activity.on .log li { animation: type .5s steps(24) both; animation-delay: calc(var(--i) * 70ms); }
 #activity.on .bars span { animation: grow-y .6s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--i) * 20ms); }
 
-/* arcade */
+/* arcade teaser on the main page */
+.play {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; padding: 20px 24px; text-decoration: none;
+  background: var(--card); border: 1px solid var(--line); border-radius: 4px; transition: border-color .2s;
+}
+.play b { font: 700 18px var(--display); color: var(--fg); }
+.play .muted { flex: 1; min-width: 200px; font-size: 13px; }
+.play .go { color: var(--acc); font-weight: 600; transition: transform .2s; }
+.play:hover { border-color: var(--acc); }
+.play:hover .go { transform: translateX(4px); }
+
+/* arcade page: the screen takes whichever is smaller, the width or the height left over, at 16:10 */
+.arcade-page { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; min-height: calc(100svh - 61px); padding: 20px 16px; }
+.arcade-page .screen { width: min(100%, 880px, max(260px, (100svh - 190px) * 1.6)); }
+
 .tabs { display: flex; gap: 8px; margin-bottom: 16px; }
 .tabs button { font: 13px var(--mono); color: var(--muted); background: transparent; border: 1px solid var(--line); padding: 6px 12px; cursor: pointer; border-radius: 2px; }
 .tabs button[aria-selected="true"] { color: var(--bg); background: var(--acc); border-color: var(--acc); }

@@ -12,7 +12,6 @@
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 <script src="app.js" defer></script>
-<script src="games.js" defer></script>
 </head>
 <body>
 <canvas id="bg" aria-hidden="true"></canvas>
@@ -23,7 +22,7 @@
     <a href="#projects">projects</a>
     <a href="#stack">stack</a>
     <a href="#activity">commits</a>
-    <a href="#arcade">arcade</a>
+    <a href="arcade.html">arcade</a>
     <a id="gh-link" href="https://github.com/Black-Parrot-Official" target="_blank" rel="noopener">github ↗</a>
   </nav>
 </header>
@@ -72,14 +71,11 @@
 
   <section id="arcade">
     <h2><span>04</span> Arcade</h2>
-    <div class="tabs" role="tablist" aria-label="Games">
-      <button role="tab" data-game="catcher" aria-selected="true">commit catcher</button>
-      <button role="tab" data-game="snake" aria-selected="false">byte snake</button>
-    </div>
-    <div class="screen" id="screen" tabindex="0" aria-label="Game screen. Press Space or tap to start.">
-      <canvas id="game" width="640" height="400"></canvas>
-      <div class="overlay" id="overlay"><b id="ov-title">commit catcher</b><span id="ov-text"></span><span class="muted">space / tap to start</span></div>
-    </div>
+    <a class="play" href="arcade.html">
+      <span><b>commit catcher</b> · <b>byte snake</b></span>
+      <span class="muted">two tiny games, built into the site. high scores saved in your browser.</span>
+      <span class="go">play →</span>
+    </a>
   </section>
 </main>
 

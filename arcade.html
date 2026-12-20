@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Arcade · Black Parrot</title>
+<meta name="description" content="Two tiny browser games: commit catcher and byte snake.">
+<meta name="theme-color" content="#07090a">
+<link rel="icon" href="https://avatars.githubusercontent.com/u/66574416?s=64">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script src="games.js" defer></script>
+</head>
+<body class="arcade-body">
+<header class="nav">
+  <a class="logo" href="./">BP<span>//</span></a>
+  <nav><a href="./">← back to portfolio</a></nav>
+</header>
+
+<main class="arcade-page">
+  <div class="tabs" role="tablist" aria-label="Games">
+    <button role="tab" data-game="catcher" aria-selected="true">commit catcher</button>
+    <button role="tab" data-game="snake" aria-selected="false">byte snake</button>
+  </div>
+  <div class="screen" id="screen" tabindex="0" aria-label="Game screen. Press Space or tap to start.">
+    <canvas id="game" width="640" height="400"></canvas>
+    <div class="overlay" id="overlay"><b id="ov-title">commit catcher</b><span id="ov-text"></span><span class="muted">space / tap to start</span></div>
+  </div>
+</main>
+</body>
+</html>
