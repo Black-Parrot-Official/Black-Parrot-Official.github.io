@@ -219,11 +219,14 @@
     show(game.title, game.help);
   }
 
-  document.querySelector('.tabs').onclick = e => { const b = e.target.closest('button'); if (b) pick(b.dataset.game); };
+  // focus the screen after picking, so the next Space starts the game instead of re-clicking the tab
+  document.querySelector('.tabs').onclick = e => { const b = e.target.closest('button'); if (b) { pick(b.dataset.game); screen.focus(); } };
 
   const DIRS = { ArrowUp: [0, -1], w: [0, -1], ArrowDown: [0, 1], s: [0, 1], ArrowLeft: [-1, 0], a: [-1, 0], ArrowRight: [1, 0], d: [1, 0] };
-  screen.addEventListener('keydown', e => {
+  // listen on the whole page (it only holds the arcade), so keys work wherever focus is
+  addEventListener('keydown', e => {
     const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+    if (e.target.closest?.('a')) return; // let Enter/Space still follow nav links
     if (k === ' ' || k === 'Enter') { e.preventDefault(); if (!running) start(); else if (game === runner) runner.jump(); return; }
     if (!DIRS[k]) return;
     if (running) e.preventDefault(); // stop arrows scrolling the page mid-game
@@ -237,7 +240,7 @@
     if (DIRS[k]?.[0] < 0) keys.left = false;
     if (DIRS[k]?.[0] > 0) keys.right = false;
   });
-  screen.addEventListener('blur', () => { keys.left = keys.right = false; });
+  addEventListener('blur', () => { keys.left = keys.right = false; });
 
   // pointer: tap to start, drag to steer (catcher), swipe to turn (snake), tap to jump (runner)
   const toX = e => ((e.clientX - cv.getBoundingClientRect().left) / cv.clientWidth) * W;
