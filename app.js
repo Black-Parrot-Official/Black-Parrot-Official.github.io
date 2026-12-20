@@ -175,7 +175,7 @@ typer($('#typed'), LINES);
     if (user.blog) { const url = /^https?:\/\//.test(user.blog) ? user.blog : 'https://' + user.blog; $('#blog').href = url; $('#blog').textContent = user.blog; }
 
     const rank = r => { const i = FEATURED.indexOf(r.name); return i < 0 ? Infinity : i; };
-    repos = list.sort((a, b) => rank(a) - rank(b) || b.stargazers_count - a.stargazers_count || new Date(b.pushed_at) - new Date(a.pushed_at));
+    repos = list.filter(r => r.name.toLowerCase() !== `${USER}.github.io`.toLowerCase()).sort((a, b) => rank(a) - rank(b) || b.stargazers_count - a.stargazers_count || new Date(b.pushed_at) - new Date(a.pushed_at));
 
     countUp($('#s-repos'), user.public_repos);
     countUp($('#s-stars'), repos.filter(r => !r.fork).reduce((s, r) => s + r.stargazers_count, 0));
