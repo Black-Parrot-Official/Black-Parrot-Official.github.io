@@ -110,7 +110,8 @@ i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; backgr
 
 /* activity calendar: dot matrix like the background; --l (0-4) grows and lights each dot */
 .cal-stats { flex-wrap: wrap; margin-bottom: 24px; }
-.cal-wrap { overflow-x: auto; padding: 4px 0 8px; scrollbar-width: thin; }
+/* solid panel so the animated background dots don't mix with the calendar's own dots */
+.cal-wrap { overflow-x: auto; padding: 16px; scrollbar-width: thin; background: var(--card); border: 1px solid var(--line); border-radius: 4px; }
 .cal-months, .cal { display: grid; grid-template-columns: repeat(var(--w, 53), minmax(10px, 1fr)); column-gap: 4px; min-width: 640px; }
 .cal-months { font-size: 11px; color: var(--muted); margin-bottom: 6px; min-height: 1.4em; }
 .cal-months span { white-space: nowrap; }
