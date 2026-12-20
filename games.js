@@ -99,7 +99,9 @@
   const best = () => { try { return +localStorage.getItem(bestKey()) || 0; } catch { return 0; } };
 
   function hud(score, right) {
-    ctx.font = '600 14px "JetBrains Mono", monospace';
+    // canvas is drawn at 640 wide then shrunk to fit, so grow the font to stay >= 11 real px on small screens
+    const px = Math.round(Math.max(14, (11 * W) / (cv.clientWidth || W)));
+    ctx.font = `600 ${px}px "JetBrains Mono", monospace`;
     ctx.textBaseline = 'top';
     ctx.textAlign = 'left'; ctx.fillStyle = ACC; ctx.fillText(`score ${score}`, 14, 12);
     ctx.textAlign = 'right'; ctx.fillStyle = MUTED; ctx.fillText(`${right}   best ${Math.max(best(), score)}`, W - 14, 12);
