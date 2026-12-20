@@ -150,7 +150,9 @@ i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; backgr
 
 /* arcade page: the screen takes whichever is smaller, the width or the height left over, at 16:10 */
 .arcade-page { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; min-height: calc(100svh - 61px); padding: 20px 16px; }
-.arcade-page .screen { width: min(100%, 880px, max(260px, (100svh - 190px) * 1.6)); }
+.arcade-page .screen { width: min(100%, 720px, max(220px, (100svh - 240px) * 1.6)); container-type: inline-size; }
+.arcade-page .overlay { font-size: clamp(10px, 2.2cqw, 13px); }
+.arcade-page .overlay b { font-size: clamp(18px, 6.5cqw, 36px); }
 
 .tabs { display: flex; gap: 8px; margin-bottom: 16px; }
 .tabs button { font: 13px var(--mono); color: var(--muted); background: transparent; border: 1px solid var(--line); padding: 6px 12px; cursor: pointer; border-radius: 2px; }
