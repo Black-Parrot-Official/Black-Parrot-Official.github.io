@@ -148,9 +148,19 @@ i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; backgr
 .play:hover { border-color: var(--acc); }
 .play:hover .go { transform: translateX(4px); }
 
-/* arcade page: the screen takes whichever is smaller, the width or the height left over, at 16:10 */
-.arcade-page { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; min-height: calc(100svh - 61px); padding: 20px 16px; }
-.arcade-page .screen { width: min(100%, 720px, max(220px, (100svh - 240px) * 1.6)); container-type: inline-size; }
+/* arcade page: the screen takes whichever is smaller, the width or the height left over, at 16:10.
+   260px ≈ nav + heading row + footer + gaps. Heading row shares the screen's width so the edges line up. */
+.arcade-body { display: flex; flex-direction: column; min-height: 100svh; }
+.arcade-body footer { margin-top: 0; width: 100%; }
+.arcade-page {
+  --w: min(100%, 720px, max(220px, (100svh - 260px) * 1.6));
+  flex: 1; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 20px 16px;
+}
+.arcade-head { width: var(--w); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; }
+.arcade-head h2 { margin: 0; }
+.arcade-head .tabs { margin: 0; }
+.arcade-page .screen { width: var(--w); container-type: inline-size; }
+.nav nav a[aria-current="page"] { color: var(--acc); }
 .arcade-page .overlay { font-size: clamp(10px, 2.2cqw, 13px); }
 .arcade-page .overlay b { font-size: clamp(18px, 6.5cqw, 36px); }
 
