@@ -109,7 +109,59 @@
     },
   };
 
-  const games = { catcher, snake };
+  // Deploy dash: your build races down the CI pipeline. One button: jump the failing tests.
+  // y is height above the ground. Jump height and obstacle sizes scale together, and the gap
+  // between tests is always longer than one jump, so every run is clearable.
+  const GRAV = 2300;
+  const runner = {
+    title: 'deploy dash',
+    help: 'space / ↑ / tap to jump · leap over failing tests',
+    reset() { this.y = 0; this.vy = 0; this.obs = []; this.t = 0; this.dist = 0; this.next = 0.9; this.speed = 320; this.score = 0; this.dead = false; },
+    jump() { if (this.y === 0) this.vy = 760 * Math.sqrt(scale()); },
+    step(dt) {
+      const k = scale(), ground = H - 40 * k, size = 26 * k, px = 90;
+      const air = (2 * 760 * Math.sqrt(k)) / GRAV; // seconds spent in one jump
+      this.t += dt;
+      this.speed = Math.min(720, 320 + this.t * 9);
+      this.dist += this.speed * dt;
+      this.vy -= GRAV * dt;
+      this.y += this.vy * dt;
+      if (this.y <= 0) { this.y = 0; this.vy = 0; }
+      if ((this.next -= dt) <= 0) {
+        this.next = air * (1.05 + Math.random() * 1.2);
+        this.obs.push({ x: W + 10, w: (18 + rand(3) * 8) * k, h: (24 + rand(4) * 12) * k });
+      }
+      const pl = px - size / 2 + 3 * k, pr = px + size / 2 - 3 * k, pb = ground - this.y - 2 * k; // hitbox a touch smaller than the square
+      for (const o of this.obs) {
+        o.x -= this.speed * dt;
+        if (pr > o.x && pl < o.x + o.w && pb > ground - o.h) { this.dead = true; return; }
+        if (!o.passed && o.x + o.w < pl) { o.passed = true; this.score++; }
+      }
+      this.obs = this.obs.filter(o => o.x + o.w > -10);
+    },
+    draw() {
+      const k = scale(), ground = H - 40 * k, size = 26 * k, px = 90;
+      ctx.fillStyle = MUTED; ctx.globalAlpha = 0.4;
+      ctx.fillRect(0, ground, W, 1);
+      for (let x = -(this.dist % 48); x < W; x += 48) ctx.fillRect(x, ground + 10 * k, 20 * k, 2 * k); // pipeline rushing past
+      ctx.globalAlpha = 1;
+      ctx.font = `600 ${Math.round(12 * k)}px "JetBrains Mono", monospace`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.strokeStyle = ctx.fillStyle = BAD;
+      for (const o of this.obs) {
+        ctx.strokeRect(o.x, ground - o.h, o.w, o.h);
+        ctx.fillText('✕', o.x + o.w / 2, ground - o.h / 2);
+      }
+      ctx.fillStyle = ACC;
+      if (this.y > 0) { ctx.globalAlpha = 0.25; ctx.fillRect(px - size / 2 - 10 * k, ground - this.y - size + this.vy * 0.02, size, size); ctx.globalAlpha = 1; } // motion ghost
+      ctx.fillRect(px - size / 2, ground - this.y - size, size, size);
+      ctx.fillStyle = MUTED;
+      ctx.fillText('build', px, ground + 24 * k);
+      hud(this.score, `${(this.speed / 320).toFixed(1)}x`);
+    },
+  };
+
+  const games = { catcher, snake, runner };
   let game = catcher, running = false, last = 0;
   const bestKey = () => 'best:' + game.title;
   const best = () => { try { return +localStorage.getItem(bestKey()) || 0; } catch { return 0; } };
@@ -172,10 +224,11 @@
   const DIRS = { ArrowUp: [0, -1], w: [0, -1], ArrowDown: [0, 1], s: [0, 1], ArrowLeft: [-1, 0], a: [-1, 0], ArrowRight: [1, 0], d: [1, 0] };
   screen.addEventListener('keydown', e => {
     const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
-    if (k === ' ' || k === 'Enter') { e.preventDefault(); if (!running) start(); return; }
+    if (k === ' ' || k === 'Enter') { e.preventDefault(); if (!running) start(); else if (game === runner) runner.jump(); return; }
     if (!DIRS[k]) return;
     if (running) e.preventDefault(); // stop arrows scrolling the page mid-game
     if (game === snake) snake.turn(DIRS[k]);
+    if (game === runner && DIRS[k][1] < 0) runner.jump();
     if (DIRS[k][0] < 0) keys.left = true;
     if (DIRS[k][0] > 0) keys.right = true;
   });
@@ -186,7 +239,7 @@
   });
   screen.addEventListener('blur', () => { keys.left = keys.right = false; });
 
-  // pointer: tap to start, drag to steer (catcher), swipe to turn (snake)
+  // pointer: tap to start, drag to steer (catcher), swipe to turn (snake), tap to jump (runner)
   const toX = e => ((e.clientX - cv.getBoundingClientRect().left) / cv.clientWidth) * W;
   let swipe = null;
   screen.addEventListener('pointerdown', e => {
@@ -194,6 +247,7 @@
     if (!running) return start();
     swipe = [e.clientX, e.clientY];
     if (game === catcher) catcher.pointer(toX(e));
+    if (game === runner) runner.jump();
   });
   screen.addEventListener('pointermove', e => {
     if (running && game === catcher && (e.buttons || e.pointerType === 'mouse')) catcher.pointer(toX(e));

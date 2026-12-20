@@ -204,6 +204,8 @@ footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12
   .log li { flex-wrap: wrap; row-gap: 0; }
   .msg { flex-basis: 100%; order: 1; white-space: normal; }
   .term-head span:last-child { display: none; }
+  .arcade-head .tabs { width: 100%; }
+  .arcade-head .tabs button { flex: 1; padding: 6px 4px; font-size: 11px; white-space: nowrap; }
   .nav nav a:not(#gh-link):nth-child(n+2) { display: none; }
 }
 
