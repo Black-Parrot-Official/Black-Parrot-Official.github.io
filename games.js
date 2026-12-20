@@ -12,45 +12,53 @@
   cv.width = W * d; cv.height = H * d;
   ctx.scale(d, d);
 
+  // On small screens draw chips, paddle and labels bigger so their 12px text stays readable.
+  // Capped at 1.8x so a tiny field doesn't fill up with chips.
+  const scale = () => Math.min(1.8, Math.max(1, (11 * W) / ((cv.clientWidth || W) * 12)));
+
   // Commit catcher: move the branch, catch commits (+1), dodge bugs (-1 life). Speed ramps up.
+  // Sizes at scale 1: chip 68x22, paddle 92x8 with its top at H-30, "main" label under it.
   const catcher = {
     title: 'commit catcher',
     help: '← → / A D or drag to move · catch commits, dodge bugs',
     reset() { this.x = W / 2; this.items = []; this.t = 0; this.spawn = 0; this.score = 0; this.lives = 3; this.dead = false; this.flash = 0; },
     step(dt) {
+      const k = scale(), top = H - 22 * k - 8; // paddle top edge
       this.t += dt;
       this.flash = Math.max(0, this.flash - dt);
       if ((this.spawn -= dt) <= 0) {
         this.spawn = Math.max(0.28, 0.85 - this.t * 0.012);
-        this.items.push({ x: 40 + Math.random() * (W - 80), y: -16, bug: Math.random() < Math.min(0.2 + this.t * 0.004, 0.4), sha: Math.random().toString(16).slice(2, 9) });
+        this.items.push({ x: 40 * k + Math.random() * (W - 80 * k), y: -16 * k, bug: Math.random() < Math.min(0.2 + this.t * 0.004, 0.4), sha: Math.random().toString(16).slice(2, 9) });
       }
       if (keys.left) this.x -= 460 * dt;
       if (keys.right) this.x += 460 * dt;
-      this.x = Math.max(50, Math.min(W - 50, this.x));
+      this.x = Math.max(50 * k, Math.min(W - 50 * k, this.x));
       const speed = 130 + this.t * 5;
       this.items = this.items.filter(it => {
         it.y += speed * dt * (it.bug ? 1.2 : 1);
-        if (it.y > H - 52 && it.y < H - 16 &&Math.abs(it.x - this.x) < 80) { // chip half-width + branch half-width
+        // window is >= 36px tall so a fast chip can't skip it in one clamped frame
+        if (it.y > top - 11 * k - 11 && it.y < top + 14 && Math.abs(it.x - this.x) < 80 * k) { // chip half-width + paddle half-width
           if (it.bug) { this.lives--; this.flash = 0.25; } else this.score++;
           return false;
         }
-        return it.y < H + 20;
+        return it.y < H + 20 * k;
       });
       if (this.lives <= 0) this.dead = true;
     },
     draw() {
+      const k = scale(), top = H - 22 * k - 8;
       if (this.flash) { ctx.fillStyle = BAD; ctx.globalAlpha = this.flash * 1.2; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
-      ctx.font = '600 12px "JetBrains Mono", monospace';
+      ctx.font = `600 ${Math.round(12 * k)}px "JetBrains Mono", monospace`;
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       for (const it of this.items) {
         ctx.strokeStyle = ctx.fillStyle = it.bug ? BAD : ACC;
-        ctx.strokeRect(it.x - 34, it.y - 11, 68, 22);
+        ctx.strokeRect(it.x - 34 * k, it.y - 11 * k, 68 * k, 22 * k);
         ctx.fillText(it.bug ? '✕ bug' : it.sha, it.x, it.y);
       }
       ctx.fillStyle = ACC;
-      ctx.fillRect(this.x - 46, H - 30, 92, 8);
+      ctx.fillRect(this.x - 46 * k, top, 92 * k, 8 * k);
       ctx.fillStyle = MUTED;
-      ctx.fillText('main', this.x, H - 12);
+      ctx.fillText('main', this.x, top + 18 * k);
       hud(this.score, '♥'.repeat(this.lives));
     },
     pointer(x) { this.x = x; },
